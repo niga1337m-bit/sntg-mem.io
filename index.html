@@ -1,49 +1,88 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Сайт с фоном</title>
-
-    <style>
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: url("background.jpg") no-repeat center center fixed;
-            background-size: cover;
-
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            backdrop-filter: blur(4px);
-        }
-
-        .container {
-            background: rgba(0, 0, 0, 0.55);
-            padding: 40px;
-            border-radius: 12px;
-            text-align: center;
-            color: #fff;
-        }
-
-        h1 {
-            margin-bottom: 20px;
-            font-weight: 300;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Проверка</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        padding: 16px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: Arial, sans-serif;
+        background: url("background.jpg") center / cover no-repeat fixed,
+                    linear-gradient(135deg, #1e1b4b, #4c1d95, #0f172a);
+    }
+    .card {
+        width: 100%;
+        max-width: 380px;
+        padding: 40px 30px;
+        text-align: center;
+        color: #fff;
+        background: rgba(0, 0, 0, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 20px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        animation: pop .5s ease;
+    }
+    @keyframes pop {
+        from { opacity: 0; transform: scale(.7); }
+        to   { opacity: 1; transform: scale(1); }
+    }
+    .icon { font-size: 56px; }
+    h1 { font-size: 24px; font-weight: 400; line-height: 1.4; }
+    button {
+        margin-top: 10px;
+        padding: 14px 60px;
+        font-size: 18px;
+        color: #fff;
+        background: #ef4444;
+        border: 0;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: transform .2s, box-shadow .2s;
+    }
+    button:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(239, 68, 68, .6);
+    }
+    iframe { display: block; margin: 20px auto 0; border: 0; }
+</style>
 </head>
 <body>
 
-    <div class="container">
-        <h1>Встроенный звук</h1>
+<div class="card">
+    <div class="icon">🤖</div>
+    <h1 id="title">Подтвердите, что вы не робот</h1>
+    <button id="btn">Нет</button>
+    <div id="backup"></div>
+</div>
 
-        <iframe
-            width="110" height="200"
-            src="https://www.myinstants.com/instant/kul-geims-materitsia-58761/embed/"
-            frameborder="0" scrolling="no">
-        </iframe>
-    </div>
+<audio id="sound" src="sound.mp3" preload="auto"></audio>
+
+<script>
+    const sound = document.getElementById("sound");
+    const title = document.getElementById("title");
+    const backup = document.getElementById("backup");
+
+    document.getElementById("btn").addEventListener("click", () => {
+        sound.currentTime = 0;
+        sound.play()
+            .then(() => {
+                title.textContent = "Попался! 😄";
+            })
+            .catch(() => {
+                // Если файла sound.mp3 нет, показываем плеер с сайта
+                title.textContent = "Нажмите на кнопку ниже 👇";
+                backup.innerHTML = '<iframe width="110" height="200" scrolling="no" src="https://www.myinstants.com/instant/kul-geims-materitsia-58761/embed/"></iframe>';
+            });
+    });
+</script>
 
 </body>
 </html>
