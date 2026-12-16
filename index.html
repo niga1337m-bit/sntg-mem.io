@@ -13,74 +13,165 @@
         display: flex;
         justify-content: center;
         align-items: center;
+        overflow: hidden;
         font-family: Arial, sans-serif;
-        background: url("background.jpg") center / cover no-repeat fixed,
-                    linear-gradient(135deg, #1e1b4b, #4c1d95, #0f172a);
+        background: #07070d;
+    }
+    canvas { position: fixed; inset: 0; pointer-events: none; }
+
+    .wrap {
+        position: relative;
+        width: 100%;
+        max-width: 390px;
+        padding: 3px;
+        border-radius: 24px;
+        overflow: hidden;
+        animation: enter .8s cubic-bezier(.2, 1.6, .4, 1) both;
+        box-shadow: 0 0 60px rgba(124, 58, 237, .45);
+    }
+    /* вращающаяся неоновая рамка */
+    .wrap::before {
+        content: "";
+        position: absolute;
+        inset: -60%;
+        background: conic-gradient(#22d3ee, #a855f7, #ec4899, #22d3ee);
+        animation: spin 4s linear infinite;
     }
     .card {
-        width: 100%;
-        max-width: 380px;
+        position: relative;
         padding: 40px 30px;
         text-align: center;
         color: #fff;
-        background: rgba(0, 0, 0, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 20px;
-        backdrop-filter: blur(10px);
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-        animation: pop .5s ease;
+        background: #11111c;
+        border-radius: 21px;
     }
-    @keyframes pop {
-        from { opacity: 0; transform: scale(.7); }
-        to   { opacity: 1; transform: scale(1); }
-    }
-    .icon { font-size: 56px; }
+    .icon { display: inline-block; font-size: 64px; animation: float 2.5s ease-in-out infinite; }
     h1 { font-size: 24px; font-weight: 400; line-height: 1.4; }
     button {
         margin-top: 10px;
-        padding: 14px 60px;
+        padding: 15px 64px;
         font-size: 18px;
+        font-weight: bold;
         color: #fff;
-        background: #ef4444;
+        background: linear-gradient(90deg, #ec4899, #8b5cf6, #06b6d4, #ec4899);
+        background-size: 300%;
         border: 0;
         border-radius: 50px;
         cursor: pointer;
-        transition: transform .2s, box-shadow .2s;
+        animation: shine 3s linear infinite, pulse 1.5s ease-in-out infinite;
     }
-    button:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 25px rgba(239, 68, 68, .6);
-    }
+    button:active { filter: brightness(1.4); }
     iframe { display: block; margin: 20px auto 0; border: 0; }
+
+    .shake { animation: shake .6s; }
+
+    @keyframes enter { from { opacity: 0; transform: translateY(60px) scale(.5) rotate(-8deg); } }
+    @keyframes spin  { to { transform: rotate(360deg); } }
+    @keyframes float { 50% { transform: translateY(-12px) rotate(8deg); } }
+    @keyframes shine { to { background-position: 300%; } }
+    @keyframes pulse { 50% { transform: scale(1.08); box-shadow: 0 0 30px #a855f7; } }
+    @keyframes shake {
+        20%, 60% { transform: translateX(-14px) rotate(-3deg); }
+        40%, 80% { transform: translateX(14px) rotate(3deg); }
+    }
 </style>
 </head>
 <body>
 
-<div class="card">
-    <div class="icon">🤖</div>
-    <h1 id="title">Подтвердите, что вы не робот</h1>
-    <button id="btn">Нет</button>
-    <div id="backup"></div>
+<canvas id="fx"></canvas>
+
+<div class="wrap" id="wrap">
+    <div class="card">
+        <div class="icon" id="icon">🤖</div>
+        <h1 id="title">Подтвердите, что вы не робот</h1>
+        <button id="btn">Нет</button>
+        <div id="backup"></div>
+    </div>
 </div>
 
 <audio id="sound" src="sound.mp3" preload="auto"></audio>
 
 <script>
-    const sound = document.getElementById("sound");
-    const title = document.getElementById("title");
-    const backup = document.getElementById("backup");
+    const $ = id => document.getElementById(id);
+    const canvas = $("fx");
+    const ctx = canvas.getContext("2d");
+    const colors = ["#22d3ee", "#a855f7", "#ec4899", "#facc15"];
+    const random = (a, b) => a + Math.random() * (b - a);
 
-    document.getElementById("btn").addEventListener("click", () => {
-        sound.currentTime = 0;
-        sound.play()
-            .then(() => {
-                title.textContent = "Попался! 😄";
-            })
-            .catch(() => {
-                // Если файла sound.mp3 нет, показываем плеер с сайта
-                title.textContent = "Нажмите на кнопку ниже 👇";
-                backup.innerHTML = '<iframe width="110" height="200" scrolling="no" src="https://www.myinstants.com/instant/kul-geims-materitsia-58761/embed/"></iframe>';
+    function resize() {
+        canvas.width = innerWidth;
+        canvas.height = innerHeight;
+    }
+    addEventListener("resize", resize);
+    resize();
+
+    const stars = Array.from({ length: 90 }, () => ({
+        x: random(0, innerWidth), y: random(0, innerHeight),
+        r: random(1, 3), v: random(.2, 1),
+        c: colors[Math.floor(random(0, 3))]
+    }));
+    let sparks = [];
+
+    function dot(x, y, r, c) {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of stars) {
+            s.y -= s.v;
+            if (s.y < 0) { s.y = canvas.height; s.x = random(0, canvas.width); }
+            dot(s.x, s.y, s.r, s.c);
+        }
+        sparks = sparks.filter(p => p.life > 0);
+        for (const p of sparks) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += .15;
+            p.life--;
+            ctx.globalAlpha = Math.max(p.life / 90, 0);
+            dot(p.x, p.y, p.r, p.c);
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(draw);
+    }
+    draw();
+
+    function explode() {
+        for (let i = 0; i < 180; i++) {
+            const angle = random(0, Math.PI * 2), speed = random(2, 13);
+            sparks.push({
+                x: innerWidth / 2, y: innerHeight / 2,
+                vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+                r: random(2, 5), life: random(50, 90),
+                c: colors[Math.floor(random(0, colors.length))]
             });
+        }
+    }
+
+    function celebrate() {
+        $("title").textContent = "Попался! 😄";
+        $("icon").textContent = "🤣";
+        const wrap = $("wrap");
+        wrap.style.animation = "none";
+        wrap.classList.remove("shake");
+        void wrap.offsetWidth;          // перезапуск анимации
+        wrap.style.animation = "";
+        wrap.classList.add("shake");
+        explode();
+    }
+
+    $("btn").addEventListener("click", () => {
+        const sound = $("sound");
+        sound.currentTime = 0;
+        sound.play().then(celebrate).catch(() => {
+            // Если файла sound.mp3 нет, показываем плеер с сайта
+            $("title").textContent = "Нажмите на кнопку ниже 👇";
+            $("backup").innerHTML = '<iframe width="110" height="200" scrolling="no" src="https://www.myinstants.com/instant/kul-geims-materitsia-58761/embed/"></iframe>';
+        });
     });
 </script>
 
